@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "ru.saveliy.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "TitleScreenMixin",
+    "TextShadowMixin",
+    "MinecraftClientAccessor",
+    "WindowTitleMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
