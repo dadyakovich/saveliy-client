@@ -9,15 +9,13 @@ import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.hit.EntityHitResult;
 import ru.saveliy.client.ui.RenderUtils;
-
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
 public class HudVisuals {
 
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm:ss");
-    private static float targetHpAnim = 0f;
-    private static float targetAppearAnim = 0f;
+    private static float targetHpAnim = 0f, targetAppearAnim = 0f;
     private static LivingEntity cachedTarget = null;
 
     public static void register() {
@@ -33,25 +31,17 @@ public class HudVisuals {
             float speed = Math.min(1.0f, 0.25f * (delta > 0 ? delta : 1.0f));
             float tickDelta = tickCounter.getTickProgress(true);
 
-            if (VisualConfig.jumpCirclesEnabled) {
-                JumpCirclesRenderer.render(context, client, tickDelta);
-            }
-            if (VisualConfig.armorHudEnabled) {
-                ArmorHudRenderer.render(context, client);
-            }
-            if (VisualConfig.targetEspEnabled) {
-                TargetEspRenderer.renderGhostsOverlay(context, client, tickDelta);
-            }
-            if (VisualConfig.watermarkEnabled) {
-                renderNursultanWatermark(context, client);
-            }
-            if (VisualConfig.targetHudEnabled) {
-                renderTargetHud(context, client, speed);
-            }
+            if (VisualConfig.jumpCirclesEnabled) JumpCirclesRenderer.render(context, client, tickDelta);
+            if (VisualConfig.targetEspEnabled) TargetEspRenderer.renderGhostsOverlay(context, client, tickDelta);
+            ExtraWorldVisuals.render(context, client, tickDelta);
+            if (VisualConfig.watermarkEnabled) renderWatermark(context, client);
+            if (VisualConfig.armorHudEnabled) ArmorHudRenderer.render(context, client);
+            ExtraHudWidgets.render(context, client);
+            if (VisualConfig.targetHudEnabled) renderTargetHud(context, client, speed);
         });
     }
 
-    private static void renderNursultanWatermark(DrawContext context, MinecraftClient client) {
+    private static void renderWatermark(DrawContext context, MinecraftClient client) {
         String name = client.getSession() != null ? client.getSession().getUsername() : "Player";
         int fps = client.getCurrentFps();
         String time = LocalTime.now().format(TIME_FMT);
@@ -62,137 +52,111 @@ public class HudVisuals {
             if (entry != null) ping = entry.getLatency();
         }
 
-        double dx = client.player.getX() - client.player.lastX;
-        double dz = client.player.getZ() - client.player.lastZ;
-        double bps = Math.hypot(dx, dz) * 20.0;
+        double bps = Math.hypot(client.player.getX() - client.player.lastX, client.player.getZ() - client.player.lastZ) * 20.0;
+        String coords = (int) Math.floor(client.player.getX()) + " " + (int) Math.floor(client.player.getY()) + " " + (int) Math.floor(client.player.getZ());
 
-        int posX = (int) Math.floor(client.player.getX());
-        int posY = (int) Math.floor(client.player.getY());
-        int posZ = (int) Math.floor(client.player.getZ());
+        int x = 8, y = 8, h = 19;
+        String badge = "Saveliy", sep = "  •  ", fpsStr = fps + " FPS";
+        int badgeW = client.textRenderer.getWidth(badge) + 12;
+        int w1 = 22 + badgeW + client.textRenderer.getWidth(sep + name + sep + fpsStr + sep + time) + 8;
 
-        int startX = 8;
-        int startY = 8;
-        int barH = 18;
-        String sep = "  |  ";
-        String brandText = "Saveliy";
-        String fpsText = fps + " Fps";
+        RenderUtils.drawIosCard(context, x, y, w1, h, 7, 0xE60B0D14, 0x665E5CE6);
+        RenderUtils.drawClientLogo(context, x + 10, y + 3, 13);
+        RenderUtils.fillRoundedRect(context, x + 20, y + 3, badgeW, 13, 4, 0xCC5E5CE6);
+        context.drawText(client.textRenderer, badge, x + 26, y + 6, 0xFFFFFFFF, false);
 
-        int w1 = 30 + client.textRenderer.getWidth(brandText + sep + name + sep + fpsText + sep + time);
-        RenderUtils.drawIosCard(context, startX, startY, w1, barH, 6, 0xDD0A0E1C, 0x775E5CE6);
-        RenderUtils.drawClientLogo(context, startX + 10, startY + 3, 12);
+        int cx = x + 20 + badgeW;
+        drawSeg(context, client, sep, cx, y + 6, 0xFF4A526E); cx += client.textRenderer.getWidth(sep);
+        drawSeg(context, client, name, cx, y + 6, 0xFFF2F2F7); cx += client.textRenderer.getWidth(name);
+        drawSeg(context, client, sep, cx, y + 6, 0xFF4A526E); cx += client.textRenderer.getWidth(sep);
+        drawSeg(context, client, fpsStr, cx, y + 6, 0xFFF2F2F7); cx += client.textRenderer.getWidth(fpsStr);
+        drawSeg(context, client, sep, cx, y + 6, 0xFF4A526E); cx += client.textRenderer.getWidth(sep);
+        drawSeg(context, client, time, cx, y + 6, 0xFF9AA5CE);
 
-        int curX = startX + 20;
-        int textY1 = startY + 5;
-        context.drawText(client.textRenderer, brandText, curX, textY1, 0xFF7B8BFF, false);
-        curX += client.textRenderer.getWidth(brandText);
-        context.drawText(client.textRenderer, sep, curX, textY1, 0xFF4E5675, false);
-        curX += client.textRenderer.getWidth(sep);
-        context.drawText(client.textRenderer, name, curX, textY1, 0xFFF2F2F7, false);
-        curX += client.textRenderer.getWidth(name);
-        context.drawText(client.textRenderer, sep, curX, textY1, 0xFF4E5675, false);
-        curX += client.textRenderer.getWidth(sep);
-        context.drawText(client.textRenderer, fpsText, curX, textY1, 0xFFF2F2F7, false);
-        curX += client.textRenderer.getWidth(fpsText);
-        context.drawText(client.textRenderer, sep, curX, textY1, 0xFF4E5675, false);
-        curX += client.textRenderer.getWidth(sep);
-        context.drawText(client.textRenderer, time, curX, textY1, 0xFF9AA5CE, false);
-        int row2Y = startY + barH + 3;
-        String coordsText = posX + " " + posY + " " + posZ;
-        String pingText = ping + " Ping";
-        String bpsText = String.format("%.2f BPS", bps);
+        int y2 = y + h + 3;
+        String pingStr = ping + "ms", bpsStr = String.format("%.2f BPS", bps);
+        int w2 = 16 + client.textRenderer.getWidth(coords + sep + pingStr + sep + bpsStr) + 8;
 
-        int w2 = 20 + client.textRenderer.getWidth(coordsText + sep + pingText + sep + bpsText);
-        RenderUtils.drawIosCard(context, startX, row2Y, w2, barH, 6, 0xDD0A0E1C, 0x665E5CE6);
-        RenderUtils.fillRoundedRect(context, startX + 5, row2Y + 6, 5, 5, 2, RenderUtils.ACCENT_PRIMARY);
+        RenderUtils.drawIosCard(context, x, y2, w2, h, 7, 0xE60B0D14, 0x555E5CE6);
+        RenderUtils.fillRoundedRect(context, x + 6, y2 + 7, 5, 5, 2, RenderUtils.ACCENT_PRIMARY);
 
-        int curX2 = startX + 14;
-        int textY2 = row2Y + 5;
-        context.drawText(client.textRenderer, coordsText, curX2, textY2, 0xFFF2F2F7, false);
-        curX2 += client.textRenderer.getWidth(coordsText);
-        context.drawText(client.textRenderer, sep, curX2, textY2, 0xFF4E5675, false);
-        curX2 += client.textRenderer.getWidth(sep);
-        context.drawText(client.textRenderer, pingText, curX2, textY2, 0xFFF2F2F7, false);
-        curX2 += client.textRenderer.getWidth(pingText);
-        context.drawText(client.textRenderer, sep, curX2, textY2, 0xFF4E5675, false);
-        curX2 += client.textRenderer.getWidth(sep);
-        context.drawText(client.textRenderer, bpsText, curX2, textY2, 0xFF9AA5CE, false);
+        int cx2 = x + 15;
+        drawSeg(context, client, coords, cx2, y2 + 6, 0xFFF2F2F7); cx2 += client.textRenderer.getWidth(coords);
+        drawSeg(context, client, sep, cx2, y2 + 6, 0xFF4A526E); cx2 += client.textRenderer.getWidth(sep);
+        drawSeg(context, client, pingStr, cx2, y2 + 6, 0xFFF2F2F7); cx2 += client.textRenderer.getWidth(pingStr);
+        drawSeg(context, client, sep, cx2, y2 + 6, 0xFF4A526E); cx2 += client.textRenderer.getWidth(sep);
+        drawSeg(context, client, bpsStr, cx2, y2 + 6, 0xFF9AA5CE);
     }
 
-    private static void renderTargetHud(DrawContext context, MinecraftClient client, float speed) {
+    private static void drawSeg(DrawContext ctx, MinecraftClient cl, String s, int x, int y, int col) {
+        ctx.drawText(cl.textRenderer, s, x, y, col, false);
+    }
+
+        private static void renderTargetHud(DrawContext context, MinecraftClient client, float speed) {
         boolean isEditing = client.currentScreen instanceof ClickGuiScreen || client.currentScreen instanceof HudEditorScreen;
         LivingEntity active = VisualConfig.getActiveTarget();
 
-        if (active != null) {
-            cachedTarget = active;
-            targetAppearAnim = RenderUtils.lerp(targetAppearAnim, 1.0f, speed);
-        } else if (isEditing) {
-            cachedTarget = client.player;
-            targetAppearAnim = RenderUtils.lerp(targetAppearAnim, 1.0f, speed);
-        } else {
-            targetAppearAnim = RenderUtils.lerp(targetAppearAnim, 0.0f, speed * 0.75f);
-        }
+        if (active != null) { cachedTarget = active; targetAppearAnim = RenderUtils.lerp(targetAppearAnim, 1f, speed); }
+        else if (isEditing) { cachedTarget = client.player; targetAppearAnim = RenderUtils.lerp(targetAppearAnim, 1f, speed); }
+        else { targetAppearAnim = RenderUtils.lerp(targetAppearAnim, 0f, speed * 1.1f); }
 
-        if (targetAppearAnim < 0.05f || cachedTarget == null) return;
+        if (targetAppearAnim < 0.08f || cachedTarget == null) return;
 
-        int boxW = 128;
-        int boxH = 34;
+        int boxW = 114, boxH = 34;
         if (VisualConfig.targetHudX == -1 || VisualConfig.targetHudY == -1) {
-            VisualConfig.targetHudX = (client.getWindow().getScaledWidth() - boxW) / 2;
-            VisualConfig.targetHudY = (client.getWindow().getScaledHeight() / 2) + 26;
+            VisualConfig.targetHudX = (client.getWindow().getScaledWidth() / 2) + 16;
+            VisualConfig.targetHudY = (client.getWindow().getScaledHeight() / 2) + 16;
         }
 
-        int slideY = isEditing ? 0 : Math.round((1.0f - targetAppearAnim) * 6);
         int x = VisualConfig.targetHudX;
-        int y = VisualConfig.targetHudY + slideY;
+        int y = VisualConfig.targetHudY;
 
         float hp = Math.max(0f, cachedTarget.getHealth());
         float maxHp = Math.max(1f, cachedTarget.getMaxHealth());
-        float absorption = Math.max(0f, cachedTarget.getAbsorptionAmount());
+        float abs = Math.max(0f, cachedTarget.getAbsorptionAmount());
         targetHpAnim = RenderUtils.lerp(targetHpAnim, Math.min(1f, hp / maxHp), speed);
 
-        float hurtFactor = cachedTarget.hurtTime > 0 ? (cachedTarget.hurtTime / 10.0f) : 0f;
-        int baseBg = RenderUtils.lerpColor(0x0D1122, 0x380E1A, hurtFactor);
-        int baseBorder = isEditing ? 0x0A84FF : RenderUtils.lerpColor(0x5E5CE6, 0xFF3B30, hurtFactor);
+        float hurt = cachedTarget.hurtTime > 0 ? (cachedTarget.hurtTime / 10f) : 0f;
+        int bgAlpha = Math.round(targetAppearAnim * 235);
+        int bgCol = (bgAlpha << 24) | RenderUtils.lerpColor(0x0B0D14, 0x360C18, hurt);
+        int brdCol = (Math.round(targetAppearAnim * (isEditing ? 230 : 165)) << 24) | (isEditing ? 0x0A84FF : RenderUtils.lerpColor(0x5E5CE6, 0xFF3B30, hurt));
 
-        int alpha = Math.round(targetAppearAnim * 225);
-        int borderAlpha = Math.round(targetAppearAnim * (isEditing ? 230 : 150));
-        int cardBgColor = (alpha << 24) | baseBg;
-        int cardBorderColor = (borderAlpha << 24) | baseBorder;
+        // Плавное масштабирование при появлении и затухании (чтобы голова исчезала одновременно с карточкой)
+        float scaleAnim = 0.75f + 0.25f * targetAppearAnim;
+        float centerX = x + boxW * 0.5f;
+        float centerY = y + boxH * 0.5f;
 
-        RenderUtils.drawIosCard(context, x, y, boxW, boxH, 9, cardBgColor, cardBorderColor);
+        context.getMatrices().pushMatrix();
+        context.getMatrices().translate(centerX, centerY);
+        context.getMatrices().scale(scaleAnim, scaleAnim);
+        context.getMatrices().translate(-centerX, -centerY);
 
-        int headSize = 24;
-        int headX = x + 5;
-        int headY = y + 5;
-        if (cachedTarget instanceof AbstractClientPlayerEntity playerTarget) {
-            PlayerSkinDrawer.draw(context, playerTarget.getSkin(), headX, headY, headSize);
-            RenderUtils.drawRoundedFrame(context, headX, headY, headSize, headSize, 6, cardBgColor, cardBorderColor);
+        RenderUtils.drawIosCard(context, x, y, boxW, boxH, 9, bgCol, brdCol);
+
+        int headSize = 24, hx = x + 5, hy = y + 5;
+        if (cachedTarget instanceof AbstractClientPlayerEntity pt) {
+            PlayerSkinDrawer.draw(context, pt.getSkin(), hx, hy, headSize);
+            RenderUtils.drawRoundedFrame(context, hx, hy, headSize, headSize, 6, bgCol, brdCol);
         } else {
-            RenderUtils.fillRoundedRect(context, headX, headY, headSize, headSize, 6, (alpha << 24) | 0x1E2442);
-            RenderUtils.drawClientLogo(context, headX + headSize / 2, headY + 3, 18);
+            RenderUtils.fillRoundedRect(context, hx, hy, headSize, headSize, 6, (bgAlpha << 24) | 0x1A1F36);
+            RenderUtils.drawClientLogo(context, hx + 12, hy + 3, 18);
         }
 
-        int textX = headX + headSize + 7;
-        int textAlpha = Math.max(15, Math.round(targetAppearAnim * 255));
-        int white = (textAlpha << 24) | 0xFFFFFF;
-        int subColor = (textAlpha << 24) | 0xA5B0D6;
-
+        int tx = hx + headSize + 6;
+        int ta = Math.max(20, Math.round(targetAppearAnim * 255));
         String name = cachedTarget.getName().getString();
-        if (name.length() > 14) name = name.substring(0, 14) + "..";
-        context.drawText(client.textRenderer, name, textX, y + 5, white, false);
+        if (name.length() > 11) name = name.substring(0, 11) + "..";
+        context.drawText(client.textRenderer, name, tx, y + 5, (ta << 24) | 0xFFFFFF, false);
 
-        String hpText = absorption > 0
-                ? String.format("HP: %.1f (+%.0f)", hp, absorption)
-                : String.format("HP: %.1f", hp);
-        context.drawText(client.textRenderer, hpText, textX, y + 15, subColor, false);
+        String hpText = abs > 0 ? String.format("HP: %.1f (+%.0f)", hp, abs) : String.format("HP: %.1f", hp);
+        context.drawText(client.textRenderer, hpText, tx, y + 15, (ta << 24) | 0xA5B0D6, false);
 
-        int barX = textX;
-        int barY = y + 26;
-        int barW = boxW - (textX - x) - 6;
-        RenderUtils.fillRoundedRect(context, barX, barY, barW, 3, 1, (Math.round(targetAppearAnim * 160) << 24) | 0x1C223D);
+        int bx = tx, by = y + 26, bw = boxW - (tx - x) - 6;
+        RenderUtils.fillRoundedRect(context, bx, by, bw, 3, 1, (Math.round(targetAppearAnim * 170) << 24) | 0x191E33);
+        int fillW = Math.max(3, Math.round(bw * targetHpAnim));
+        int fillRgb = RenderUtils.lerpColor(0x5E5CE6, 0xFF3B30, hurt);
+        RenderUtils.fillRoundedRect(context, bx, by, fillW, 3, 1, (ta << 24) | fillRgb);
 
-        int fillW = Math.max(3, Math.round(barW * targetHpAnim));
-        int fillCol = RenderUtils.lerpColor(0x5E5CE6, 0xFF3B30, hurtFactor);
-        RenderUtils.fillRoundedRect(context, barX, barY, fillW, 3, 1, (textAlpha << 24) | fillCol);
+        context.getMatrices().popMatrix();
     }
 }

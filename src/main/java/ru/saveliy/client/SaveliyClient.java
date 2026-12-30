@@ -13,6 +13,7 @@ import org.lwjgl.glfw.GLFW;
 import ru.saveliy.client.ui.SubScreenStyler;
 import ru.saveliy.client.visuals.ClickGuiScreen;
 import ru.saveliy.client.visuals.DiscordRpc;
+import ru.saveliy.client.visuals.ExtraWorldVisuals;
 import ru.saveliy.client.visuals.HudVisuals;
 import ru.saveliy.client.visuals.VisualConfig;
 
@@ -43,6 +44,7 @@ public class SaveliyClient implements ModInitializer, ClientModInitializer {
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (world.isClient() && entity instanceof LivingEntity living) {
                 VisualConfig.updateTarget(living);
+                ExtraWorldVisuals.spawnHitParticles(living);
             }
             return ActionResult.PASS;
         });
@@ -54,12 +56,16 @@ public class SaveliyClient implements ModInitializer, ClientModInitializer {
                 KeyBinding.Category.MISC
         ));
 
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+               ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openGuiKey.wasPressed()) {
                 if (client.currentScreen == null) {
                     client.setScreen(new ClickGuiScreen());
                 }
             }
+        });
+
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            VisualConfig.save();
         });
     }
 }

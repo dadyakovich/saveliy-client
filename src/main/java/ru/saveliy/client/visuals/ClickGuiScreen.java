@@ -8,155 +8,117 @@ import ru.saveliy.client.ui.RenderUtils;
 
 public class ClickGuiScreen extends Screen {
 
-    private int panelX = -1;
-    private int panelY = -1;
-    private boolean draggingPanel = false;
-    private int dragOffsetX = 0;
-    private int dragOffsetY = 0;
-
-    private float wmSwitchAnim = VisualConfig.watermarkEnabled ? 1f : 0f;
-    private float thSwitchAnim = VisualConfig.targetHudEnabled ? 1f : 0f;
-    private float espSwitchAnim = VisualConfig.targetEspEnabled ? 1f : 0f;
-    private float armorSwitchAnim = VisualConfig.armorHudEnabled ? 1f : 0f;
-    private float jumpSwitchAnim = VisualConfig.jumpCirclesEnabled ? 1f : 0f;
+    private int px = -1, py = -1, dragX = 0, dragY = 0;
+    private boolean dragging = false;
+    private int tab = 0; // 0 = HUD, 1 = Мир
 
     public ClickGuiScreen() {
-        super(Text.literal("Saveliy Client ClickGUI"));
+        super(Text.literal("Saveliy ClickGUI"));
     }
 
     @Override
     protected void init() {
         super.init();
-        if (panelX == -1 || panelY == -1) {
-            panelX = (this.width - 270) / 2;
-            panelY = (this.height - 332) / 2;
+        if (px == -1 || py == -1) {
+            px = (this.width - 376) / 2;
+            py = (this.height - 236) / 2;
         }
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        if (draggingPanel) {
-            panelX = mouseX - dragOffsetX;
-            panelY = mouseY - dragOffsetY;
+        if (dragging) { px = mouseX - dragX; py = mouseY - dragY; }
+
+        int w = 376, h = 236;
+        RenderUtils.drawIosCard(context, px, py, w, h, 14, 0xF00B0D14, 0x665E5CE6);
+        RenderUtils.fillRoundedRect(context, px + 1, py + 1, 96, h - 2, 13, 0xCC0F121D);
+        context.fill(px + 97, py + 10, px + 98, py + h - 10, 0x22FFFFFF);
+
+        RenderUtils.drawClientLogo(context, px + 22, py + 14, 18);
+        context.drawText(this.textRenderer, "Saveliy", px + 36, py + 15, 0xFFFFFFFF, false);
+        context.drawText(this.textRenderer, "v1.1", px + 36, py + 25, 0xFF7B8BFF, false);
+
+        drawTab(context, "Интерфейс", px + 8, py + 48, 82, tab == 0, mouseX, mouseY);
+        drawTab(context, "Визуалы 3D", px + 8, py + 76, 82, tab == 1, mouseX, mouseY);
+
+        int btnY = py + h - 34;
+        boolean hov = RenderUtils.isHovered(mouseX, mouseY, px + 8, btnY, 82, 24);
+        RenderUtils.drawIosCard(context, px + 8, btnY, 82, 24, 7, hov ? 0xFF0A84FF : 0xCC5E5CE6, 0x66FFFFFF);
+        context.drawText(this.textRenderer, "Позиция HUD", px + 15, btnY + 8, 0xFFFFFFFF, false);
+
+        int cx1 = px + 108, cx2 = px + 240, cw = 126;
+        if (tab == 0) {
+            drawMod(context, "Watermark", VisualConfig.watermarkEnabled, cx1, py + 16, cw, mouseX, mouseY);
+            drawMod(context, "TargetHUD", VisualConfig.targetHudEnabled, cx2, py + 16, cw, mouseX, mouseY);
+            drawMod(context, "Armor & Totems", VisualConfig.armorHudEnabled, cx1, py + 56, cw, mouseX, mouseY);
+            drawMod(context, "Cooldowns", VisualConfig.cooldownsEnabled, cx2, py + 56, cw, mouseX, mouseY);
+            drawMod(context, "Active Potions", VisualConfig.potionsEnabled, cx1, py + 96, cw, mouseX, mouseY);
+        } else {
+            drawMod(context, "TargetESP", VisualConfig.targetEspEnabled, cx1, py + 16, cw, mouseX, mouseY);
+            drawMod(context, "JumpCircles", VisualConfig.jumpCirclesEnabled, cx2, py + 16, cw, mouseX, mouseY);
+            drawMod(context, "HitParticles", VisualConfig.hitParticlesEnabled, cx1, py + 56, cw, mouseX, mouseY);
         }
 
-        float speed = Math.min(1.0f, 0.25f * (delta > 0 ? delta : 1.0f));
-        wmSwitchAnim = RenderUtils.lerp(wmSwitchAnim, VisualConfig.watermarkEnabled ? 1f : 0f, speed);
-        thSwitchAnim = RenderUtils.lerp(thSwitchAnim, VisualConfig.targetHudEnabled ? 1f : 0f, speed);
-        espSwitchAnim = RenderUtils.lerp(espSwitchAnim, VisualConfig.targetEspEnabled ? 1f : 0f, speed);
-        armorSwitchAnim = RenderUtils.lerp(armorSwitchAnim, VisualConfig.armorHudEnabled ? 1f : 0f, speed);
-        jumpSwitchAnim = RenderUtils.lerp(jumpSwitchAnim, VisualConfig.jumpCirclesEnabled ? 1f : 0f, speed);
-
-        int cardW = 270;
-        int cardH = 332;
-
-        RenderUtils.drawIosCard(context, panelX, panelY, cardW, cardH, 18, 0xEE0A0E1C, 0x885E5CE6);
-
-        RenderUtils.drawClientLogo(context, panelX + 22, panelY + 13, 20);
-        context.drawText(this.textRenderer, "Saveliy Client", panelX + 38, panelY + 14, 0xFFFFFFFF, false);
-        context.drawText(this.textRenderer, "Visuals • Автосохранение", panelX + 38, panelY + 25, 0xFF8E9BFF, false);
-
-        context.fill(panelX + 14, panelY + 42, panelX + cardW - 14, panelY + 43, 0x335E5CE6);
-
-        int rowX = panelX + 12;
-        int rowW = cardW - 24;
-
-        drawModuleCard(context, "Watermark", "Инфо-панель", wmSwitchAnim, rowX, panelY + 50, rowW, mouseX, mouseY);
-        drawModuleCard(context, "TargetHUD", "Карточка цели, HP и аватар", thSwitchAnim, rowX, panelY + 96, rowW, mouseX, mouseY);
-        drawModuleCard(context, "TargetESP", "Светящиеся призраки вокруг цели", espSwitchAnim, rowX, panelY + 142, rowW, mouseX, mouseY);
-        drawModuleCard(context, "Armor & Totems", "Прочность брони и счётчик тотемов", armorSwitchAnim, rowX, panelY + 188, rowW, mouseX, mouseY);
-        drawModuleCard(context, "JumpCircles", "Неоновые круги при прыжках", jumpSwitchAnim, rowX, panelY + 234, rowW, mouseX, mouseY);
-
-        int btnY = panelY + 286;
-        int btnH = 30;
-        boolean btnHovered = RenderUtils.isHovered(mouseX, mouseY, rowX, btnY, rowW, btnH);
-
-        RenderUtils.drawIosCard(context, rowX, btnY, rowW, btnH, 10, btnHovered ? 0xFF0A84FF : 0xCC5E5CE6, 0x99FFFFFF);
-        String btnText = "Настроить позицию HUD";
-        context.drawText(this.textRenderer, btnText, rowX + (rowW - this.textRenderer.getWidth(btnText)) / 2, btnY + 11, 0xFFFFFFFF, false);
     }
-    private void drawModuleCard(DrawContext context, String title, String desc, float anim, int x, int y, int w, int mouseX, int mouseY) {
-        int h = 40;
-        boolean hovered = RenderUtils.isHovered(mouseX, mouseY, x, y, w, h);
-        int bg = hovered ? 0xCC19203B : 0x8813182E;
-        int border = RenderUtils.lerpColor(0x335E5CE6, 0x880A84FF, anim);
 
-        RenderUtils.drawIosCard(context, x, y, w, h, 11, bg, border);
+    private void drawTab(DrawContext ctx, String name, int x, int y, int w, boolean active, int mx, int my) {
+        boolean hov = RenderUtils.isHovered(mx, my, x, y, w, 22);
+        int bg = active ? 0x555E5CE6 : (hov ? 0x22FFFFFF : 0x00000000);
+        if (bg != 0) RenderUtils.fillRoundedRect(ctx, x, y, w, 22, 6, bg);
+        ctx.drawText(this.textRenderer, name, x + 8, y + 7, active ? 0xFFFFFFFF : 0xFF8E96B8, false);
+    }
 
-        context.drawText(this.textRenderer, title, x + 11, y + 8, 0xFFFFFFFF, false);
-        context.drawText(this.textRenderer, desc, x + 11, y + 21, 0xFF8E96B8, false);
+    private void drawMod(DrawContext ctx, String name, boolean on, int x, int y, int w, int mx, int my) {
+        boolean hov = RenderUtils.isHovered(mx, my, x, y, w, 32);
+        RenderUtils.drawIosCard(ctx, x, y, w, 32, 8, hov ? 0xDD171B2B : 0xAA111522, on ? 0x770A84FF : 0x335E5CE6);
+        ctx.drawText(this.textRenderer, name, x + 8, y + 12, on ? 0xFFFFFFFF : 0xFFA0A8C8, false);
 
-        int switchW = 34;
-        int switchH = 18;
-        int switchX = x + w - switchW - 10;
-        int switchY = y + (h - switchH) / 2;
-
-        int switchBg = RenderUtils.lerpColor(0xFF252A40, 0xFF0A84FF, anim);
-        RenderUtils.fillRoundedRect(context, switchX, switchY, switchW, switchH, 9, switchBg);
-
-        int knobX = switchX + 2 + Math.round(anim * (switchW - 18));
-        RenderUtils.fillRoundedRect(context, knobX, switchY + 2, 14, 14, 7, 0xFFFFFFFF);
+        int sw = 26, sh = 14, sx = x + w - sw - 7, sy = y + 9;
+        RenderUtils.fillRoundedRect(ctx, sx, sy, sw, sh, 7, on ? 0xFF0A84FF : 0xFF252A40);
+        RenderUtils.fillRoundedRect(ctx, on ? (sx + sw - 12) : (sx + 2), sy + 2, 10, 10, 5, 0xFFFFFFFF);
     }
 
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
-        if (click.button() == 0) {
-            int cardW = 270;
-            int rowX = panelX + 12;
-            int rowW = cardW - 24;
+        if (click.button() != 0) return super.mouseClicked(click, doubled);
+        double mx = click.x(), my = click.y();
 
-            if (RenderUtils.isHovered(click.x(), click.y(), rowX, panelY + 50, rowW, 40)) {
-                VisualConfig.watermarkEnabled = !VisualConfig.watermarkEnabled;
-                VisualConfig.save();
-                return true;
-            }
-            if (RenderUtils.isHovered(click.x(), click.y(), rowX, panelY + 96, rowW, 40)) {
-                VisualConfig.targetHudEnabled = !VisualConfig.targetHudEnabled;
-                VisualConfig.save();
-                return true;
-            }
-            if (RenderUtils.isHovered(click.x(), click.y(), rowX, panelY + 142, rowW, 40)) {
-                VisualConfig.targetEspEnabled = !VisualConfig.targetEspEnabled;
-                VisualConfig.save();
-                return true;
-            }
-            if (RenderUtils.isHovered(click.x(), click.y(), rowX, panelY + 188, rowW, 40)) {
-                VisualConfig.armorHudEnabled = !VisualConfig.armorHudEnabled;
-                VisualConfig.save();
-                return true;
-            }
-            if (RenderUtils.isHovered(click.x(), click.y(), rowX, panelY + 234, rowW, 40)) {
-                VisualConfig.jumpCirclesEnabled = !VisualConfig.jumpCirclesEnabled;
-                VisualConfig.save();
-                return true;
-            }
-            if (RenderUtils.isHovered(click.x(), click.y(), rowX, panelY + 286, rowW, 30)) {
-                if (this.client != null) {
-                    VisualConfig.targetHudEnabled = true;
-                    this.client.setScreen(new HudEditorScreen(this));
-                }
-                return true;
-            }
-            if (RenderUtils.isHovered(click.x(), click.y(), panelX, panelY, cardW, 42)) {
-                draggingPanel = true;
-                dragOffsetX = (int) click.x() - panelX;
-                dragOffsetY = (int) click.y() - panelY;
-                return true;
-            }
+        if (RenderUtils.isHovered(mx, my, px + 8, py + 48, 82, 22)) { tab = 0; return true; }
+        if (RenderUtils.isHovered(mx, my, px + 8, py + 76, 82, 22)) { tab = 1; return true; }
+        if (RenderUtils.isHovered(mx, my, px + 8, py + 202, 82, 24)) {
+            if (this.client != null) { VisualConfig.targetHudEnabled = true; this.client.setScreen(new HudEditorScreen(this)); }
+            return true;
+        }
+
+        int cx1 = px + 108, cx2 = px + 240, cw = 126;
+        if (tab == 0) {
+            if (toggle(mx, my, cx1, py + 16, cw)) { VisualConfig.watermarkEnabled = !VisualConfig.watermarkEnabled; return saveAndTrue(); }
+            if (toggle(mx, my, cx2, py + 16, cw)) { VisualConfig.targetHudEnabled = !VisualConfig.targetHudEnabled; return saveAndTrue(); }
+            if (toggle(mx, my, cx1, py + 56, cw)) { VisualConfig.armorHudEnabled = !VisualConfig.armorHudEnabled; return saveAndTrue(); }
+            if (toggle(mx, my, cx2, py + 56, cw)) { VisualConfig.cooldownsEnabled = !VisualConfig.cooldownsEnabled; return saveAndTrue(); }
+            if (toggle(mx, my, cx1, py + 96, cw)) { VisualConfig.potionsEnabled = !VisualConfig.potionsEnabled; return saveAndTrue(); }
+        } else {
+            if (toggle(mx, my, cx1, py + 16, cw)) { VisualConfig.targetEspEnabled = !VisualConfig.targetEspEnabled; return saveAndTrue(); }
+            if (toggle(mx, my, cx2, py + 16, cw)) { VisualConfig.jumpCirclesEnabled = !VisualConfig.jumpCirclesEnabled; return saveAndTrue(); }
+            if (toggle(mx, my, cx1, py + 56, cw)) { VisualConfig.hitParticlesEnabled = !VisualConfig.hitParticlesEnabled; return saveAndTrue(); }
+        }
+
+
+        if (RenderUtils.isHovered(mx, my, px, py, 376, 36)) {
+            dragging = true; dragX = (int) mx - px; dragY = (int) my - py; return true;
         }
         return super.mouseClicked(click, doubled);
     }
 
+    private boolean toggle(double mx, double my, int x, int y, int w) { return RenderUtils.isHovered(mx, my, x, y, w, 32); }
+    private boolean saveAndTrue() { VisualConfig.save(); return true; }
+
     @Override
     public boolean mouseReleased(Click click) {
-        if (click.button() == 0) {
-            draggingPanel = false;
-        }
+        if (click.button() == 0) dragging = false;
         return super.mouseReleased(click);
     }
 
     @Override
-    public boolean shouldPause() {
-        return false;
-    }
+    public boolean shouldPause() { return false; }
 }

@@ -176,27 +176,33 @@ public class RenderUtils {
      */
     public static void drawRoundedFrame(DrawContext context, int x, int y, int width, int height, int radius, int frameColor, int borderColor) {
         if (radius <= 0) return;
-        ensureTexture();
-        if (!textureInitialized) return;
-
-        // Верхний левый, правый и нижние углы маски (срезают острые края скина)
         int r = Math.min(radius, Math.min(width / 2, height / 2));
+        int baseAlpha = (frameColor >>> 24) & 0xFF;
+        int rgb = frameColor & 0x00FFFFFF;
+        double rSq = r * r;
+
         for (int i = 0; i < r; i++) {
             for (int j = 0; j < r; j++) {
-                double dx = r - (i + 0.5);
-                double dy = r - (j + 0.5);
-                double dist = Math.sqrt(dx * dx + dy * dy);
-                if (dist > r - 0.5) {
-                    context.fill(x + i, y + j, x + i + 1, y + j + 1, frameColor);
-                    context.fill(x + width - i - 1, y + j, x + width - i, y + j + 1, frameColor);
-                    context.fill(x + i, y + height - j - 1, x + i + 1, y + height - j, frameColor);
-                    context.fill(x + width - i - 1, y + height - j - 1, x + width - i, y + height - j, frameColor);
+                int outsideHits = 0;
+                for (int sx = 0; sx < 4; sx++) {
+                    for (int sy = 0; sy < 4; sy++) {
+                        double dx = r - (i + (sx + 0.5) * 0.25);
+                        double dy = r - (j + (sy + 0.5) * 0.25);
+                        if (dx * dx + dy * dy > rSq) {
+                            outsideHits++;
+                        }
+                    }
+                }
+                if (outsideHits > 0) {
+                    int alpha = (baseAlpha * outsideHits) / 16;
+                    int col = (alpha << 24) | rgb;
+                    context.fill(x + i, y + j, x + i + 1, y + j + 1, col);
+                    context.fill(x + width - i - 1, y + j, x + width - i, y + j + 1, col);
+                    context.fill(x + i, y + height - j - 1, x + i + 1, y + height - j, col);
+                    context.fill(x + width - i - 1, y + height - j - 1, x + width - i, y + height - j, col);
                 }
             }
         }
-        // Тонкая акцентная окантовка сверху и снизу
-        context.fill(x + r, y, x + width - r, y + 1, borderColor);
-        context.fill(x + r, y + height - 1, x + width - r, y + height, (borderColor & 0x00FFFFFF) | 0x33000000);
     }
 
 }
