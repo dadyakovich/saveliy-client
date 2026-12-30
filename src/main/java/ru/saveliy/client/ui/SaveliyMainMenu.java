@@ -79,7 +79,7 @@ public class SaveliyMainMenu extends Screen {
         RenderUtils.drawClientLogo(context, this.width / 2, cardY + 12, 28);
 
         String titleText = "Saveliy Client";
-        String subTitleText = "iOS Edition • 1.21.11";
+        String subTitleText = "PvP Visuals • 1.21.11";
         context.drawText(this.textRenderer, titleText, (this.width - this.textRenderer.getWidth(titleText)) / 2, cardY + 45, 0xFFFFFFFF, false);
         context.drawText(this.textRenderer, subTitleText, (this.width - this.textRenderer.getWidth(subTitleText)) / 2, cardY + 56, 0xFF8E9BFF, false);
 

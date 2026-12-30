@@ -1,9 +1,20 @@
-# Saveliy Client
+# Saveliy Client (1.21.11 Fabric)
 
-## Setup
+Лёгкий и производительный PvP-клиент для **Minecraft 1.21.11 (Fabric)**.
 
-For setup instructions, please see the [Fabric Documentation page](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up) related to the IDE that you are using.
+## Основные возможности
+* **Interface:** кастомное главное меню, стилизованные экраны одиночной и сетевой игры, гладкий геометрический шрифт и скругления без пикселизации (GPU-рендер).
+* **ClickGUI (`Right Shift`):** удобное меню управления модулями с автосохранением настроек и встроенным редактором позиции HUD без размытия.
+* **PvP-визуалы:**
+  * **Watermark** — компактная двухуровневая инфо-панель (ник, FPS, пинг, координаты и скорость BPS).
+  * **TargetHUD** — минималистичная карточка цели со скруглённым аватаром, индикатором урона и плавной полоской HP.
+  * **TargetESP** — вращающиеся неоновые призраки со шлейфом вокруг активной цели.
+  * **Armor & Totems HUD** — прочность надетой брони в процентах и счётчик тотемов бессмертия.
+  * **JumpCircles** — светящиеся круги под ногами при прыжках.
+* **AltManager:** быстрая смена офлайн-аккаунтов и генератор ников прямо из главного меню.
+* **Discord Rich Presence:** автоматическое отображение статуса игры в профиле Discord.
 
-## License
-
-This template is available under the CC0 license. Feel free to learn from it and incorporate it in your own projects.
+## Установка
+1. Установите **Fabric Loader** для версии **Minecraft 1.21.11** и **Fabric API**.
+2. Скачайте актуальный файл `saveliyclient-1.0.0.jar` из раздела **[Releases](../../releases)**.
+3. Поместите скачанный `.jar` в папку `.minecraft/mods` и запустите игру.

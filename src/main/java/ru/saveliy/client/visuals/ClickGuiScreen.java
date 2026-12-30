@@ -61,7 +61,7 @@ public class ClickGuiScreen extends Screen {
         int rowX = panelX + 12;
         int rowW = cardW - 24;
 
-        drawModuleCard(context, "Watermark", "Инфо-панель в стиле Nursultan", wmSwitchAnim, rowX, panelY + 50, rowW, mouseX, mouseY);
+        drawModuleCard(context, "Watermark", "Инфо-панель", wmSwitchAnim, rowX, panelY + 50, rowW, mouseX, mouseY);
         drawModuleCard(context, "TargetHUD", "Карточка цели, HP и аватар", thSwitchAnim, rowX, panelY + 96, rowW, mouseX, mouseY);
         drawModuleCard(context, "TargetESP", "Светящиеся призраки вокруг цели", espSwitchAnim, rowX, panelY + 142, rowW, mouseX, mouseY);
         drawModuleCard(context, "Armor & Totems", "Прочность брони и счётчик тотемов", armorSwitchAnim, rowX, panelY + 188, rowW, mouseX, mouseY);
