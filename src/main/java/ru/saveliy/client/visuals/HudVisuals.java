@@ -9,6 +9,7 @@ import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.hit.EntityHitResult;
 import ru.saveliy.client.ui.RenderUtils;
+import ru.saveliy.client.ui.ThemeManager;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
@@ -37,6 +38,7 @@ public class HudVisuals {
             if (VisualConfig.watermarkEnabled) renderWatermark(context, client);
             if (VisualConfig.armorHudEnabled) ArmorHudRenderer.render(context, client);
             ExtraHudWidgets.render(context, client);
+            PvpFeaturesRenderer.render(context, client, speed);
             if (VisualConfig.targetHudEnabled) renderTargetHud(context, client, speed);
         });
     }
@@ -55,14 +57,17 @@ public class HudVisuals {
         double bps = Math.hypot(client.player.getX() - client.player.lastX, client.player.getZ() - client.player.lastZ) * 20.0;
         String coords = (int) Math.floor(client.player.getX()) + " " + (int) Math.floor(client.player.getY()) + " " + (int) Math.floor(client.player.getZ());
 
-        int x = 8, y = 8, h = 19;
+        int x = VisualConfig.watermarkX, y = VisualConfig.watermarkY, h = 19;
+        int secAlpha = (0xCC << 24) | ThemeManager.secondaryRgb();
+        int borderCol = (0x66 << 24) | ThemeManager.secondaryRgb();
+
         String badge = "Saveliy", sep = "  •  ", fpsStr = fps + " FPS";
         int badgeW = client.textRenderer.getWidth(badge) + 12;
         int w1 = 22 + badgeW + client.textRenderer.getWidth(sep + name + sep + fpsStr + sep + time) + 8;
 
-        RenderUtils.drawIosCard(context, x, y, w1, h, 7, 0xE60B0D14, 0x665E5CE6);
+        RenderUtils.drawIosCard(context, x, y, w1, h, 7, 0xE60B0D14, borderCol);
         RenderUtils.drawClientLogo(context, x + 10, y + 3, 13);
-        RenderUtils.fillRoundedRect(context, x + 20, y + 3, badgeW, 13, 4, 0xCC5E5CE6);
+        RenderUtils.fillRoundedRect(context, x + 20, y + 3, badgeW, 13, 4, secAlpha);
         context.drawText(client.textRenderer, badge, x + 26, y + 6, 0xFFFFFFFF, false);
 
         int cx = x + 20 + badgeW;
@@ -77,8 +82,8 @@ public class HudVisuals {
         String pingStr = ping + "ms", bpsStr = String.format("%.2f BPS", bps);
         int w2 = 16 + client.textRenderer.getWidth(coords + sep + pingStr + sep + bpsStr) + 8;
 
-        RenderUtils.drawIosCard(context, x, y2, w2, h, 7, 0xE60B0D14, 0x555E5CE6);
-        RenderUtils.fillRoundedRect(context, x + 6, y2 + 7, 5, 5, 2, RenderUtils.ACCENT_PRIMARY);
+        RenderUtils.drawIosCard(context, x, y2, w2, h, 7, 0xE60B0D14, (0x55 << 24) | ThemeManager.secondaryRgb());
+        RenderUtils.fillRoundedRect(context, x + 6, y2 + 7, 5, 5, 2, ThemeManager.primary());
 
         int cx2 = x + 15;
         drawSeg(context, client, coords, cx2, y2 + 6, 0xFFF2F2F7); cx2 += client.textRenderer.getWidth(coords);
@@ -92,7 +97,7 @@ public class HudVisuals {
         ctx.drawText(cl.textRenderer, s, x, y, col, false);
     }
 
-        private static void renderTargetHud(DrawContext context, MinecraftClient client, float speed) {
+    private static void renderTargetHud(DrawContext context, MinecraftClient client, float speed) {
         boolean isEditing = client.currentScreen instanceof ClickGuiScreen || client.currentScreen instanceof HudEditorScreen;
         LivingEntity active = VisualConfig.getActiveTarget();
 
@@ -108,9 +113,7 @@ public class HudVisuals {
             VisualConfig.targetHudY = (client.getWindow().getScaledHeight() / 2) + 16;
         }
 
-        int x = VisualConfig.targetHudX;
-        int y = VisualConfig.targetHudY;
-
+        int x = VisualConfig.targetHudX, y = VisualConfig.targetHudY;
         float hp = Math.max(0f, cachedTarget.getHealth());
         float maxHp = Math.max(1f, cachedTarget.getMaxHealth());
         float abs = Math.max(0f, cachedTarget.getAbsorptionAmount());
@@ -119,12 +122,11 @@ public class HudVisuals {
         float hurt = cachedTarget.hurtTime > 0 ? (cachedTarget.hurtTime / 10f) : 0f;
         int bgAlpha = Math.round(targetAppearAnim * 235);
         int bgCol = (bgAlpha << 24) | RenderUtils.lerpColor(0x0B0D14, 0x360C18, hurt);
-        int brdCol = (Math.round(targetAppearAnim * (isEditing ? 230 : 165)) << 24) | (isEditing ? 0x0A84FF : RenderUtils.lerpColor(0x5E5CE6, 0xFF3B30, hurt));
+        int baseBrd = isEditing ? ThemeManager.primaryRgb() : RenderUtils.lerpColor(ThemeManager.secondaryRgb(), 0xFF3B30, hurt);
+        int brdCol = (Math.round(targetAppearAnim * (isEditing ? 230 : 165)) << 24) | baseBrd;
 
-        // Плавное масштабирование при появлении и затухании (чтобы голова исчезала одновременно с карточкой)
         float scaleAnim = 0.75f + 0.25f * targetAppearAnim;
-        float centerX = x + boxW * 0.5f;
-        float centerY = y + boxH * 0.5f;
+        float centerX = x + boxW * 0.5f, centerY = y + boxH * 0.5f;
 
         context.getMatrices().pushMatrix();
         context.getMatrices().translate(centerX, centerY);
@@ -154,7 +156,7 @@ public class HudVisuals {
         int bx = tx, by = y + 26, bw = boxW - (tx - x) - 6;
         RenderUtils.fillRoundedRect(context, bx, by, bw, 3, 1, (Math.round(targetAppearAnim * 170) << 24) | 0x191E33);
         int fillW = Math.max(3, Math.round(bw * targetHpAnim));
-        int fillRgb = RenderUtils.lerpColor(0x5E5CE6, 0xFF3B30, hurt);
+        int fillRgb = RenderUtils.lerpColor(ThemeManager.primaryRgb(), 0xFF3B30, hurt);
         RenderUtils.fillRoundedRect(context, bx, by, fillW, 3, 1, (ta << 24) | fillRgb);
 
         context.getMatrices().popMatrix();

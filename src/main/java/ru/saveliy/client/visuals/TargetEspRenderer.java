@@ -20,7 +20,7 @@ public class TargetEspRenderer {
         if (target == null || client.gameRenderer == null) return;
 
         Camera camera = client.gameRenderer.getCamera();
-        Vec3d camPos = client.player != null ? client.player.getCameraPosVec(tickDelta) : camera.getCameraPos();
+        Vec3d camPos = camera.getCameraPos();
 
         double tx = MathHelper.lerp(tickDelta, target.lastRenderX, target.getX());
         double ty = MathHelper.lerp(tickDelta, target.lastRenderY, target.getY());

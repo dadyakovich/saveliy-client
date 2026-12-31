@@ -31,7 +31,7 @@ public class JumpCirclesRenderer {
         if (CIRCLES.isEmpty()) return;
 
         Camera camera = client.gameRenderer.getCamera();
-        Vec3d camPos = client.player.getCameraPosVec(tickDelta);
+        Vec3d camPos = camera.getCameraPos();
         int screenW = client.getWindow().getScaledWidth();
         int screenH = client.getWindow().getScaledHeight();
         double halfW = screenW * 0.5;

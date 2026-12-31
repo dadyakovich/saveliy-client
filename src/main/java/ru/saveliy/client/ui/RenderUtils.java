@@ -59,42 +59,38 @@ public class RenderUtils {
         }
     }
 
-    public static void drawClientLogo(DrawContext context, int centerX, int topY, int size) {
+        public static void drawClientLogo(DrawContext context, int centerX, int topY, int size) {
         int x = centerX - size / 2;
         int radius = size / 4 + 2;
+        int prim = ThemeManager.primary();
+        int sec = ThemeManager.secondary();
 
-        fillRoundedRect(context, x - 2, topY - 2, size + 4, size + 4, radius + 2, 0x335E5CE6);
-        fillRoundedRect(context, x, topY, size, size, radius, ACCENT_SECONDARY);
-        fillRoundedRect(context, x + 1, topY + 1, size - 2, size - 2, Math.max(2, radius - 1), ACCENT_PRIMARY);
+        fillRoundedRect(context, x - 2, topY - 2, size + 4, size + 4, radius + 2, (0x33 << 24) | ThemeManager.secondaryRgb());
+        fillRoundedRect(context, x, topY, size, size, radius, sec);
+        fillRoundedRect(context, x + 1, topY + 1, size - 2, size - 2, Math.max(2, radius - 1), prim);
 
         if (size > 16) {
             context.fill(x + radius, topY + 1, x + size - radius, topY + 2, 0x99FFFFFF);
         }
 
-        // Адаптивная отрисовка буквы "S" (тонкие 1px линии для мини-логотипа в Watermark)
         int p = size <= 16 ? 3 : size / 4;
         int w = size - p * 2;
         int h = size <= 16 ? 1 : Math.max(2, size / 10);
         int midY = topY + size / 2;
 
-        // Верхняя перекладина
         context.fill(x + p, topY + p, x + p + w, topY + p + h, 0xFFFFFFFF);
-        // Левая верхняя стенка
         context.fill(x + p, topY + p, x + p + h, midY + (h > 1 ? 1 : 0), 0xFFFFFFFF);
-        // Средняя перекладина
         context.fill(x + p, midY - (h / 2), x + p + w, midY - (h / 2) + h, 0xFFFFFFFF);
-        // Правая нижняя стенка
         context.fill(x + p + w - h, midY, x + p + w, topY + size - p, 0xFFFFFFFF);
-        // Нижняя перекладина
         context.fill(x + p, topY + size - p - h, x + p + w, topY + size - p, 0xFFFFFFFF);
     }
 
-
     public static void drawClientBackground(DrawContext context, int width, int height) {
         context.fillGradient(0, 0, width, height, 0xFF070913, 0xFF11162B);
-        context.fillGradient(0, 0, width, height / 2, 0x335E5CE6, 0x00000000);
-        context.fillGradient(0, height / 2, width, height, 0x00000000, 0x2A0A84FF);
+        context.fillGradient(0, 0, width, height / 2, (0x33 << 24) | ThemeManager.secondaryRgb(), 0x00000000);
+        context.fillGradient(0, height / 2, width, height, 0x00000000, (0x2A << 24) | ThemeManager.primaryRgb());
     }
+
 
     /**
      * Мгновенная отрисовка закругленного прямоугольника силами GPU (через 9-patch текстуру).
